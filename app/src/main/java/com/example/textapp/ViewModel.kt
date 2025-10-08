@@ -43,11 +43,6 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     private val callClientListener = object : CallClientListener {
         override fun onCallStateUpdated(state: CallState) {
             _uiState.update { it.copy(callState = state) }
-
-            // Trigger split animation when joined
-            if (state == CallState.joined) {
-                startSplitAnimationTimer()
-            }
         }
 
         override fun onParticipantJoined(participant: Participant) {
@@ -61,7 +56,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         override fun onParticipantLeft(participant: Participant, reason: ParticipantLeftReason) {
             // If the participant with the video track leaves, clear it
             if (_uiState.value.videoTrack?.id == participant.media?.camera?.track?.id) {
-                _uiState.update { it.copy(videoTrack = null) }
+                _uiState.update { it.copy(videoTrack = null, isSplit = false) }
             }
         }
     }
@@ -85,6 +80,8 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         // Only update if the track is new and we don't have one yet
         if (_uiState.value.videoTrack == null && newTrack != null) {
             _uiState.update { it.copy(videoTrack = newTrack) }
+            // Trigger split animation when video track becomes available
+            startSplitAnimationTimer()
         }
     }
 
