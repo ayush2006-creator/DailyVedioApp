@@ -1,6 +1,5 @@
 package com.example.textapp
 
-
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -44,6 +43,11 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     private val callClientListener = object : CallClientListener {
         override fun onCallStateUpdated(state: CallState) {
             _uiState.update { it.copy(callState = state) }
+
+            // Trigger split animation when joined
+            if (state == CallState.joined) {
+                startSplitAnimationTimer()
+            }
         }
 
         override fun onParticipantJoined(participant: Participant) {
@@ -62,14 +66,13 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    init {
-        // Start the split animation timer when ViewModel is created
-        startSplitAnimationTimer()
-    }
-
     private fun startSplitAnimationTimer() {
+        // Prevent multiple triggers
+        if (_uiState.value.isSplit) return
+
         viewModelScope.launch {
-            delay(10000) // Wait 10 seconds
+            // Optional: Add a delay before starting the split animation
+            delay(500) // 500ms delay, adjust as needed
             _uiState.update { it.copy(isSplit = true) }
         }
     }
@@ -113,7 +116,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
                         }
 
                         override fun onRequestResult(result: RequestResultWithData<CallJoinData>) {
-
+                            // Handle result here if needed
                         }
                     })
                 }
@@ -125,12 +128,10 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-
     override fun onCleared() {
         super.onCleared()
         callClient?.leave()
         callClient?.removeListener(callClientListener)
-        // In newer SDKs, you might use callClient?.release() for complete cleanup
         callClient = null
     }
 }
